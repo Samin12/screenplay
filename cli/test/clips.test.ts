@@ -6,7 +6,7 @@ import { Clip } from '../../src/lib/clips.ts';
 type Sink = NonNullable<Awaited<ConstructorParameters<typeof Clip>[0]>>;
 
 // A video file with frames starting at `times`, read the way mediabunny reads one. Counts what is still open.
-const video = (times: number[]) => {
+const video = (times: number[], clock = 30_000) => {
   const v = { seeks: 0, readers: 0, frames: 0, disposed: false, breakAt: Infinity };
   const samples = async function* (from: number) {
     v.seeks++;
@@ -22,7 +22,7 @@ const video = (times: number[]) => {
       v.readers--;
     }
   };
-  const clip = new Clip(Promise.resolve({ samples } as unknown as Sink), () => (v.disposed = true));
+  const clip = new Clip(Promise.resolve({ samples, clock } as unknown as Sink), () => (v.disposed = true));
   const at = async (t: number) => {
     let shown = NaN;
     await clip.show(t, (frame) => {
@@ -33,23 +33,39 @@ const video = (times: number[]) => {
   };
   return Object.assign(v, { clip, at });
 };
-const every = (fps: number, seconds: number) => Array.from({ length: Math.round(fps * seconds) }, (_, i) => i / fps);
+// When each frame starts, in a file that counts time in steps of 1/clock s.
+const every = (fps: number, seconds: number, clock = 30_000) => Array.from({ length: Math.round(fps * seconds) }, (_, i) => Math.round((i / fps) * clock) / clock);
 
-test('clips: one tab going through a video sees the frame on screen at each moment, from one seek', async () => {
-  for (const fps of [23.976, 25, 30, 59.94]) {
-    const times = every(fps, 20);
-    const v = video(times);
-    for (let f = 3; f < 570; f += 8) assert.equal(await v.at(f / 30), times.filter((t) => t <= f / 30 + 1e-4).at(-1), `${fps} fps, frame ${f}`);
-    assert.equal(v.seeks, 1);
+test('clips: one tab going through a video sees the frame Remotion picks at each moment, from one seek', async () => {
+  // Remotion's compositor rounds the moment to a step of the file's clock and takes the last frame that has started.
+  const files = [[24000 / 1001, 24_000], [25, 12_800], [30000 / 1001, 30_000], [30, 600], [30, 15_360], [60000 / 1001, 60_000], ...[24000 / 1001, 25, 30000 / 1001, 30, 60].map((fps) => [fps, 1000])];
+  for (const [fps, clock] of files) {
+    for (const step of [1, 8]) {
+      const times = every(fps, 20, clock);
+      const v = video(times, clock);
+      for (let f = 0; f < 570; f += step) {
+        const moment = Math.round((f / 30) * clock);
+        assert.equal(await v.at(f / 30), times.filter((t) => Math.round(t * clock) <= moment).at(-1), `${fps} fps, clock ${clock}, frame ${f}`);
+      }
+      assert.equal(v.seeks, 1);
+    }
   }
 });
 
-test('clips: going back or far ahead seeks, and past its end a video holds its last frame', async () => {
+test('clips: a 30 fps WebM shows each of its frames once, though it rounds their times to 1 ms', async () => {
+  const times = every(30, 10, 1000);
+  const v = video(times, 1000);
+  for (let f = 0; f < 300; f++) assert.equal(await v.at(f / 30), times[f], `frame ${f}`);
+});
+
+test('clips: going back or far ahead seeks, and past its end a video holds its last frame without reading it again', async () => {
   const v = video(every(30, 20));
   assert.deepEqual([await v.at(10), await v.at(12), v.seeks], [10, 12, 1]);
   assert.deepEqual([await v.at(4), v.seeks], [4, 2]);
   assert.deepEqual([await v.at(18), v.seeks], [18, 3]);
-  assert.deepEqual([await v.at(60), await v.at(61)], [599 / 30, 599 / 30]);
+  for (let f = 548; f < 1800; f += 8) assert.equal(await v.at(f / 30), Math.min(f, 599) / 30);
+  assert.equal(v.seeks, 3);
+  assert.deepEqual([await v.at(100), await v.at(101), v.seeks], [599 / 30, 599 / 30, 4]);
 });
 
 test('clips: the same file on screen at several times keeps a read position for each, up to three', async () => {

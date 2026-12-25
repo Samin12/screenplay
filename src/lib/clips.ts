@@ -3,11 +3,11 @@ import { ALL_FORMATS, Input, UrlSource, VideoSampleSink, type VideoSample } from
 // Decodes video files inside the page (WebCodecs, the machine's own decoder) for <Vid>. Each render tab
 // reads a file by itself and steps through it, so going on by a few frames never starts at a keyframe again.
 
-const EPS = 1e-4; // s: a frame that starts within 0.1 ms after the asked time counts as started
 const JUMP = 3; // s: further ahead than this, go to the nearest keyframe instead of decoding all the way
 const CURSORS = 3; // read positions kept per file: the same clip can be on screen at different times
 
-type Sink = Pick<VideoSampleSink, 'samples'>;
+// `clock`: the file counts time in steps of 1/clock s, and each frame starts on one (WebM and MKV: 1/1000 s).
+type Sink = Pick<VideoSampleSink, 'samples'> & { clock: number };
 type Use = (frame: VideoSample) => void;
 
 // One read position in one file. Calls run one after the other.
@@ -27,9 +27,9 @@ class Cursor {
     this.at = t;
     return this.inTurn(async () => {
       try {
-        const reached = (this.next ?? this.cur)?.timestamp ?? -Infinity;
-        if (!this.cur || t + EPS < this.cur.timestamp || t > reached + JUMP) await this.seek(t);
-        while (this.next && this.next.timestamp <= t + EPS) {
+        // No next frame: the video is over, and its last frame stays up without reading the file again.
+        if (!this.cur || t < this.cur.timestamp || (this.next && t > this.next.timestamp + JUMP)) await this.seek(t);
+        while (this.next && this.next.timestamp <= t) {
           this.cur?.close();
           [this.cur, this.next] = [this.next, null];
           this.next = await this.pull();
@@ -88,6 +88,9 @@ export class Clip {
   async show(t: number, use: Use): Promise<boolean> {
     const sink = await this.sink;
     if (!sink) return false;
+    // A frame due at 66.67 ms starts at 67 in a WebM. Go to the nearest step of the file's clock first, as Remotion's
+    // compositor does, or every third frame of a 30 fps WebM shows the one before.
+    t = Math.round(t * sink.clock) / sink.clock;
     const behind = this.cursors.filter((c) => c.at <= t && t - c.at <= JUMP).sort((a, b) => b.at - a.at)[0];
     const cursor = behind ?? (this.cursors.length < CURSORS ? new Cursor(sink) : this.cursors[0]);
     this.cursors = [...this.cursors.filter((c) => c !== cursor), cursor];
@@ -104,8 +107,9 @@ const open = (src: string): Clip => {
   const input = new Input({ source: new UrlSource(src), formats: ALL_FORMATS });
   const sink = async () => {
     const track = await input.getPrimaryVideoTrack();
-    // HDR needs Remotion's tone mapping.
-    return track && (await track.canDecode()) && !(await track.hasHighDynamicRange()) ? new VideoSampleSink(track) : null;
+    // HDR needs Remotion's tone mapping. A see-through video it draws solid; here it would fade to black.
+    if (!track || !(await track.canDecode()) || (await track.hasHighDynamicRange()) || (await track.canBeTransparent())) return null;
+    return Object.assign(new VideoSampleSink(track), { clock: await track.getTimeResolution() });
   };
   // A file that can't be opened goes to Remotion too, which stops the render and says what is wrong with it.
   return new Clip(sink().catch(() => null), () => input.dispose());
