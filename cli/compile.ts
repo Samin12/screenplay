@@ -11,6 +11,7 @@ import YAML, { LineCounter, isNode } from 'yaml';
 import { AnchorError, WordIndex, parseDuration, resolveAnchor, type Window, type Word } from './anchors.ts';
 import { compileElement, isObj, type FrameCtx, type P } from './elements.ts';
 import { breatherMap, shiftTrack, shiftWords, workBreather } from './breather.ts';
+import { imageSize } from './imagesize.ts';
 import { CliError, buildDir, c, fmtClock, parseArgs, readJson, workDir, writeFileAtomic } from './util.ts';
 import type {
   Action,
@@ -1408,6 +1409,8 @@ export function compileEdit(input: CompileInput): CompileResult {
 }
 
 export function probeMediaSize(file: string): [number, number] | null {
+  const size = imageSize(file);
+  if (size) return size;
   const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', file], { encoding: 'utf8' });
   const m = /^(\d+)x(\d+)/.exec(r.stdout?.trim() ?? '');
   return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null;
