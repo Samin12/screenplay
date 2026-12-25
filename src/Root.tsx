@@ -2,6 +2,7 @@ import React from 'react';
 import { Composition } from 'remotion';
 import { Main } from './Main';
 import type { Timeline } from './types';
+import { videoConfig } from './lib/videoConfig';
 import { sampleTimeline } from './sample';
 import { ToolCompositions } from './Targets';
 
@@ -17,10 +18,7 @@ export const Root: React.FC = () => (
       fps={30}
       width={1920}
       height={1080}
-      calculateMetadata={({ props }) => {
-        const t = (props as { timeline: Timeline }).timeline;
-        return { durationInFrames: Math.max(1, t.durationInFrames), fps: t.fps, width: t.width, height: t.height };
-      }}
+      calculateMetadata={({ props }) => videoConfig((props as { timeline: Timeline }).timeline)}
     />
     {/* CLI tool compositions (screenplay targets / sheet / replicas), not part of the video */}
     <ToolCompositions />
