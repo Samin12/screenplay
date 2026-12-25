@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { continueRender, delayRender } from 'remotion';
 import { PlateSizeProvider, type ReplicaDef, type UiState } from './replica';
 import type { Rects } from './logic';
+import { fontsReady } from '../theme/fonts';
 
 // Renders the replica once per UI state, invisibly, and measures every [data-target] element.
 // Rects are in replica design pixels and are corrected for any ancestor transform (Studio preview
@@ -19,7 +20,7 @@ export const useMeasuredTargets = (def: ReplicaDef, data: Record<string, unknown
   useLayoutEffect(() => {
     let cancelled = false;
     const run = async () => {
-      await document.fonts.ready;
+      await fontsReady;
       // one extra frame so layout settles after font swap
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       const out: Rects[] = refs.current.map((root) => {

@@ -216,4 +216,4 @@ Built on [Remotion](https://remotion.dev), [whisper.cpp](https://github.com/ggml
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `src/theme/fonts/` are under the SIL Open Font License; each one's license is next to it.
