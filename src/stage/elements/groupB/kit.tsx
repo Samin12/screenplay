@@ -34,6 +34,7 @@ export const Fit: React.FC<{
   const [size, setSize] = useState<{ key: string; w: number; h: number } | null>(null);
   const [first] = useState(() => delayRender('groupB fit', { timeoutInMilliseconds: 60000 }));
   const firstDone = useRef(false);
+  const measured = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
     let cancelled = false;
@@ -50,8 +51,9 @@ export const Fit: React.FC<{
       await fontsReady;
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       const el = ref.current;
-      if (!cancelled && el) setSize({ key: measureKey, w: el.offsetWidth, h: el.offsetHeight });
-      release();
+      if (cancelled || !el) return release();
+      measured.current = release;
+      setSize({ key: measureKey, w: el.offsetWidth, h: el.offsetHeight });
     };
     run();
     return () => {
@@ -60,6 +62,12 @@ export const Fit: React.FC<{
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measureKey]);
+
+  // Let the frame go in the commit that applies the scale; before it, a tab could capture the content unscaled.
+  useLayoutEffect(() => {
+    measured.current?.();
+    measured.current = null;
+  }, [size]);
 
   const s = size && size.w > 0 && size.h > 0 ? Math.min(max, (box.w - margin * 2) / size.w, (box.h - margin * 2) / size.h) : 1;
   return (

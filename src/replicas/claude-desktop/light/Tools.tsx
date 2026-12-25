@@ -1,5 +1,6 @@
 import React from 'react';
-import { Img, OffthreadVideo, Sequence, staticFile } from 'remotion';
+import { Img, Sequence, staticFile } from 'remotion';
+import { Vid } from '../../../lib/Vid';
 import type { UiState } from '../../../app/replica';
 import { isHover, isPressed } from '../../../app/replica';
 import { Ico, Spinner, slug } from '../../_shared/kit';
@@ -188,7 +189,7 @@ export const MediaCard: React.FC<{ kind: 'image' | 'video'; src: string; title?:
           <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         ) : ui.measuring ? null : (
           <Sequence from={arrive ?? 0} layout="none">
-            <OffthreadVideo src={staticFile(src)} startFrom={startFrames} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+            <Vid src={staticFile(src)} startFrom={startFrames} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
           </Sequence>
         )}
       </div>

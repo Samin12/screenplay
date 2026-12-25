@@ -1,5 +1,6 @@
 import React from 'react';
-import { AbsoluteFill, Freeze, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
+import { AbsoluteFill, Freeze, staticFile, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
+import { Vid } from '../lib/Vid';
 import { arollFrame } from './ArollAudio';
 import type { Rect, Timeline, WebcamMode } from '../types';
 import { easeInOut, msToFrames } from '../lib/anim';
@@ -124,10 +125,10 @@ export const WebcamLayer: React.FC<{ timeline: Timeline }> = ({ timeline }) => {
         {aroll.breathers?.length ? (
           // Chapter breathers: the picture follows the voice, so it holds during a breather.
           <Freeze frame={arollFrame(aroll, frame)}>
-            <OffthreadVideo src={staticFile(aroll.src)} muted style={{ position: 'absolute', left, top, width: vw, height: vh, transform: camera.mirror ? 'scaleX(-1)' : undefined }} />
+            <Vid src={staticFile(aroll.src)} muted style={{ position: 'absolute', left, top, width: vw, height: vh, transform: camera.mirror ? 'scaleX(-1)' : undefined }} />
           </Freeze>
         ) : (
-          <OffthreadVideo
+          <Vid
             src={staticFile(aroll.src)}
             muted
             style={{ position: 'absolute', left, top, width: vw, height: vh, transform: camera.mirror ? 'scaleX(-1)' : undefined }}

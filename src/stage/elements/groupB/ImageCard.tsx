@@ -1,5 +1,6 @@
 import React from 'react';
-import { Img, OffthreadVideo, Sequence } from 'remotion';
+import { Img, Sequence } from 'remotion';
+import { Vid } from '../../../lib/Vid';
 import type { ImageMark } from '../../../types';
 import { WideFit, type ElementProps } from '../../ElementView';
 import { useLook, useTheme } from '../../../theme/ThemeContext';
@@ -106,7 +107,7 @@ export const ImageCard: React.FC<ElementProps<'image'>> = ({ el, box, frame, fps
             {/\.(mp4|mov|webm|m4v|mkv)$/i.test(el.src) ? (
               // Real footage as proof: plays from `start` when the element lands, muted under the voice.
               <Sequence from={el.frame} layout="none">
-                <OffthreadVideo src={mediaSrc(el.src)} startFrom={el.start ?? 0} muted style={media} />
+                <Vid src={mediaSrc(el.src)} startFrom={el.start ?? 0} muted style={media} />
               </Sequence>
             ) : (
               <Img src={mediaSrc(el.src)} style={media} />

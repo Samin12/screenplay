@@ -1,5 +1,6 @@
 import React from 'react';
-import { Img, OffthreadVideo, staticFile } from 'remotion';
+import { Img, staticFile } from 'remotion';
+import { Vid } from '../../lib/Vid';
 import type { UiState } from '../../app/replica';
 import { caretOn, usePlateSize } from '../../app/replica';
 import { Caret, ClaudeStar, FONT_MONO, FONT_UI, Ico, Inline, fill } from '../_shared/kit';
@@ -47,7 +48,7 @@ const VideoCard: React.FC<{ m: Extract<Message, { kind: 'video' }>; t: string; w
   return (
     <div data-target={t} style={{ position: 'relative', width: w, height: h, borderRadius: 14, overflow: 'hidden', background: '#000', boxShadow: 'inset 0 0 0 1px #1a1a1a' }}>
       {m.video && !ui.measuring ? (
-        <OffthreadVideo src={staticFile(m.video)} startFrom={m.videoStart ?? 0} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        <Vid src={staticFile(m.video)} startFrom={m.videoStart ?? 0} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       ) : m.poster ? (
         <Img src={staticFile(m.poster)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       ) : null}

@@ -373,7 +373,7 @@ splits it, and re-timing after a cut change needs no edit.yaml change. The plate
 the whole window (scale 1 = the full screen; a plate at another aspect sits on the panel as a framed
 card, flush to its height), and `callout`, `mark`, `focus`, `zoom`, `lift` and `explode` all work on
 the moving recording (targets are fixed rects, so point them at things that hold still while they
-show). Use a short-GOP encode (a keyframe every 30 frames) so `<OffthreadVideo>` seeks fast.
+show). Use a short-GOP encode (a keyframe every 30 frames) so it seeks fast.
 
 ### `kind: stage`: concepts and proof, in the panel (reference look: big webcam left, diagram right)
 
