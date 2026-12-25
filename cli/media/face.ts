@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CACHE_DIR, sha1 } from '../util.ts';
 import { log, parseArgs, which, workDir, writeJson } from './util.ts';
 
 const USAGE = 'screenplay face <work>';
@@ -64,13 +65,36 @@ export function smoothTrack(raw: (number | null)[], cuts: number[], fps = TRACK_
   return out;
 }
 
+/**
+ * face.swift, built once (`swift face.swift` compiles it on every run). Its name holds all it depends on: the source,
+ * macOS and the SDK, which decides the version of Apple's face detector. Null when it can't be built.
+ */
+export function tracker(code = fs.readFileSync(SWIFT, 'utf8'), cache = CACHE_DIR): string | null {
+  const run = (cmd: string, args: string[], input?: string) => spawnSync(cmd, args, { encoding: 'utf8', input });
+  const key = [code, run('sw_vers', ['-buildVersion']).stdout, run('xcrun', ['--show-sdk-build-version']).stdout];
+  const bin = path.join(cache, `face-${sha1(key.join('\n')).slice(0, 12)}`);
+  if (fs.existsSync(bin)) return bin;
+  const tmp = `${bin}.tmp-${process.pid}`; // two runs may build it at once: each renames its own finished file into place
+  try {
+    fs.mkdirSync(cache, { recursive: true });
+    if (run('swiftc', ['-', '-o', tmp], code).status !== 0) return null;
+    fs.renameSync(tmp, bin);
+    return bin;
+  } catch {
+    return null;
+  }
+}
+
 export async function face(argv: string[]): Promise<void> {
   const args = parseArgs(argv, []);
   const work = workDir(args, USAGE);
   const video = path.join(work, 'aroll.mp4');
   if (!fs.existsSync(video)) throw new Error(`no aroll.mp4 in ${work}; run \`screenplay aroll\` first`);
   if (!which('swift')) throw new Error('face tracking needs swift (Xcode command line tools)');
-  const r = spawnSync('swift', [SWIFT, video, String(TRACK_FPS)], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const track = (cmd: string, ...source: string[]) => spawnSync(cmd, [...source, video, String(TRACK_FPS)], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const bin = tracker();
+  let r = bin ? track(bin) : null;
+  if (r?.status !== 0) r = track('swift', SWIFT); // not built, or what was built doesn't run here
   if (r.status !== 0) throw new Error(`face tracking failed: ${r.stderr?.trim() ?? r.error?.message}`);
   const rows = r.stdout.trim().split('\n').map((l) => l.split(' '));
   const raw = rows.map((c) => (c.length >= 2 ? parseFloat(c[1]) : null));
