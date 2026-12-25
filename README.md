@@ -206,6 +206,7 @@ Then ask: *"screenplay-edit my recording cam.mov with mic mic.wav"*. The agent r
 - **The agent can't hear.** It checks frames and audio levels, so you should still listen to the cuts yourself.
 - **Replicas are illustrations.** They depict real product features with made-up data. Say so if it matters for your video.
 - **No music or sound effects** are added by default.
+- **The first still or render takes longer.** It bundles `src/` and installs Remotion's headless Chrome (590 MB), once per Mac, in `~/Library/Caches/screenplay`. Deleting that folder is safe, and `SCREENPLAY_CACHE` moves it.
 - **Remotion has its own license.** It's free for individuals and companies of up to 3 people. Larger teams need a [company license](https://remotion.dev/license).
 
 ## Credits

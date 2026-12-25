@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import YAML from 'yaml';
 import { AnchorError, WordIndex, parseAnchor, resolveSpec } from './anchors.ts';
 import { compileWork, formatDiag, sceneStateAt, type CompileMeta, type MetaEvent, type WorkCompile } from './compile.ts';
-import { CHROMIUM, browserLogs, closeBrowser, defaultConcurrency, ensureBundle, getBrowser, onBrowserLog } from './bundle.ts';
+import { CHROMIUM, browserLogs, chromePath, closeBrowser, defaultConcurrency, ensureBundle, getBrowser, onBrowserLog } from './bundle.ts';
 import { buildSrt, youtubeChapters } from './captions.ts';
 import { loadManifest } from './replicas.ts';
 import { CliError, REPO, buildDir, c, flagStr, fmtClock, parseArgs, sha1, workDir, writeFileAtomic, type Args } from './util.ts';
@@ -386,6 +386,7 @@ export async function renderCommand(argv: string[]) {
       frameRange: partial ? [f0, f1] : null,
       concurrency: conc ? (isNaN(Number(conc)) ? conc : Number(conc)) : null,
       puppeteerInstance: s.browser,
+      browserExecutable: await chromePath(), // for the new one it opens if Chrome crashes
       chromiumOptions: CHROMIUM,
       logLevel: 'error',
       overwrite: true,
