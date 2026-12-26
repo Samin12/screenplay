@@ -96,10 +96,10 @@ export async function stillCommand(argv: string[]) {
   const out = path.resolve(flagStr(a, 'o', 'out') ?? path.join(buildDir(work), 'stills', `still-${frame}.png`));
   fs.mkdirSync(path.dirname(out), { recursive: true });
   try {
-    const { renderStill } = await import('@remotion/renderer');
-    const s = await session(work, res);
+    const { drawStill } = await import('./still.ts');
+    const { serveUrl } = await ensureBundle(work);
     const scale = flagStr(a, 'scale') ? Number(flagStr(a, 'scale')) : 1;
-    await renderStill({ composition: s.main, serveUrl: s.serveUrl, output: out, frame, inputProps: s.inputProps, ...(/\.jpe?g$/i.test(out) ? { imageFormat: 'jpeg' as const, jpegQuality: 90 } : { imageFormat: 'png' as const }), scale, puppeteerInstance: s.browser, chromiumOptions: CHROMIUM, logLevel: 'error', overwrite: true, onBrowserLog });
+    await drawStill({ bundle: serveUrl, browser: await getBrowser(), timeline: t, frame, output: out, scale });
   } finally {
     await closeBrowser();
   }
