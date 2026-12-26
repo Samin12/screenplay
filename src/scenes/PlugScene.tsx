@@ -1,5 +1,6 @@
 import React from 'react';
-import { AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
+import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig, interpolate } from 'remotion';
+import { Vid } from '../lib/Vid';
 import type { PlugScene } from '../types';
 import { easeInOut } from '../lib/anim';
 import { useLook } from '../theme/ThemeContext';
@@ -31,7 +32,7 @@ export const PlugSceneView: React.FC<{ scene: PlugScene }> = ({ scene }) => {
           </div>
           <div style={{ position: 'absolute', top: 44, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>
             <div style={{ transform: `translateY(${ty}px)` }}>
-              {m.type === 'image' ? <Img src={staticFile(m.src)} style={{ width: '100%', display: 'block' }} /> : <OffthreadVideo src={staticFile(m.src)} muted style={{ width: '100%' }} />}
+              {m.type === 'image' ? <Img src={staticFile(m.src)} style={{ width: '100%', display: 'block' }} /> : <Vid src={staticFile(m.src)} muted style={{ width: '100%' }} />}
             </div>
           </div>
         </div>

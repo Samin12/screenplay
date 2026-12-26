@@ -36,10 +36,7 @@ export const useMeasuredTargets = (def: ReplicaDef, data: Record<string, unknown
         });
         return r;
       });
-      if (!cancelled) {
-        setRects(out);
-        continueRender(handle);
-      }
+      if (!cancelled) setRects(out);
     };
     run();
     return () => {
@@ -47,6 +44,12 @@ export const useMeasuredTargets = (def: ReplicaDef, data: Record<string, unknown
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // Let the frame go in the commit that draws the scene, never before it. A clip in the scene asks for its
+  // own hold in that commit; a tab that looked in between would capture the scene without it.
+  useLayoutEffect(() => {
+    if (rects) continueRender(handle);
+  }, [rects, handle]);
 
   const ui: UiState = { frame: 0, fps: 30, measuring: true };
   const Comp = def.component;

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Freeze, Img, OffthreadVideo, staticFile } from 'remotion';
+import { Freeze, Img, staticFile } from 'remotion';
+import { Vid } from '../../lib/Vid';
 import type { ReplicaProps, UiState } from '../../app/replica';
 import { caretOn, isHover, isPressed, usePlateSize } from '../../app/replica';
 import { Caret, Ico, TrafficLights, slug } from '../_shared/kit';
@@ -103,7 +104,7 @@ export const ItemIcon: React.FC<{ it: FinderItem; w: number; h: number; ui: UiSt
         <div style={{ ...frame, width: vw, height: vh, background: '#1a1a1a', overflow: 'hidden', position: 'relative' }}>
           {ui.measuring ? null : (
             <Freeze frame={Math.round((it.thumbAt ?? 0.5) * ui.fps)}>
-              <OffthreadVideo src={staticFile(it.thumb)} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              <Vid src={staticFile(it.thumb)} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
             </Freeze>
           )}
         </div>

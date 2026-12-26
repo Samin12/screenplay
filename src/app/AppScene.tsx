@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Vid } from '../lib/Vid';
 import type { Action, AppScene, Rect, WebcamMode } from '../types';
 import { replicas } from '../replicas';
 import { PlateSizeProvider, resolvePlateData, type ReplicaDef, type UiState } from './replica';
@@ -74,7 +75,7 @@ const MediaPlate: React.FC<{ scene: AppScene; webcam?: WebcamMode; view?: [numbe
           <Img src={staticFile(plate.src)} style={{ width: plate.size[0], height: plate.size[1] }} />
         ) : (
           // The media is stretched to `size`, so a lighter encode (e.g. 2/3 res) keeps the recording's pixel grid.
-          <OffthreadVideo src={staticFile(plate.src)} startFrom={plate.startFrom} muted style={{ width: plate.size[0], height: plate.size[1] }} />
+          <Vid src={staticFile(plate.src)} startFrom={plate.startFrom} muted style={{ width: plate.size[0], height: plate.size[1] }} />
         )}
         {/* privacy blurs (part of the plate, so lifted clones and zooms carry them too) */}
         {(plate.blur ?? [])

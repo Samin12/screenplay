@@ -331,7 +331,7 @@ submenu, terminal `/config`).
 ### Video inside a replica
 
 Replicas may play real footage (a video player in the UI). The engine renders one invisible copy per
-UI state to measure targets, so skip the video there: `ui.measuring ? null : <OffthreadVideo .../>`.
+UI state to measure targets, so skip the video there: `ui.measuring ? null : <Vid .../>` (`src/lib/Vid`).
 `t3-code` does this for `{kind: video, video: media/clip.mp4, poster: ...}` messages.
 
 ## 3. `terminal`

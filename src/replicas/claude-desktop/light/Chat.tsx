@@ -1,5 +1,6 @@
 import React from 'react';
-import { Img, OffthreadVideo, Sequence, staticFile } from 'remotion';
+import { Img, Sequence, staticFile } from 'remotion';
+import { Vid } from '../../../lib/Vid';
 import type { UiState } from '../../../app/replica';
 import { caretOn, isHover, isPressed } from '../../../app/replica';
 import { Caret, ClaudeStar, Ico, Inline, fill, slug } from '../../_shared/kit';
@@ -273,7 +274,7 @@ const MessageView: React.FC<{ m: Message; n: number; data: DesktopData; state: D
               <Img src={staticFile(m.src)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             ) : ui.measuring ? null : (
               <Sequence from={arrive ?? 0} layout="none">
-                <OffthreadVideo src={staticFile(m.src)} startFrom={startFrames} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                <Vid src={staticFile(m.src)} startFrom={startFrames} muted style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
               </Sequence>
             )}
           </div>
