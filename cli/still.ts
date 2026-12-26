@@ -145,7 +145,7 @@ export async function oneFrame(file: string, time: number): Promise<Buffer | nul
   const { width, height, time_base, avg_frame_rate } = streams[0];
   const [frames, seconds] = avg_frame_rate.split('/').map(Number);
   const { stdout, stderr } = await ff('ffmpeg', [
-    '-nostdin',
+    ...['-nostdin', '-noautorotate'], // the reader ignores a rotation written inside the stream
     ...['-seek_timestamp', '1', '-ss', String(Math.max(0, time - seconds / frames / 2)), '-copyts', '-i', file], // from half a frame early
     ...['-map', '0:v', '-frames:v', '1', '-fps_mode', 'passthrough'],
     ...['-vf', 'scale=in_color_matrix=bt709:flags=bilinear,format=bgr24', '-c:v', 'rawvideo'], // the reader's conversion

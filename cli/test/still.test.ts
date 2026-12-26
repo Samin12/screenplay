@@ -59,9 +59,9 @@ test('still: videos are read in place, and every frame is the one Remotion’s o
   const start = async (s: ReturnType<typeof openServer>) => servers[servers.push(await s) - 1];
   try {
     // soft blobs of colour that turn, so that every frame and every rounding shows
-    const clip = (name: string, format: string) =>
-      RenderInternals.callFf({ ...quiet, bin: 'ffmpeg', args: ['-v', 'error', '-f', 'lavfi', '-i', 'nullsrc=s=71x40:r=30:d=2,format=yuv444p,rotate=1+4*t:c=orange,scale=142:80', '-c:v', 'libx264', '-colorspace', 'bt709', '-pix_fmt', format, path.join(media, name)], cancelSignal: undefined });
-    await Promise.all([clip('plain & 100% ordinary.mp4', 'yuv420p'), clip('10 bit.mp4', 'yuv420p10le')]);
+    const clip = (name: string, format: string, ...more: string[]) =>
+      RenderInternals.callFf({ ...quiet, bin: 'ffmpeg', args: ['-v', 'error', '-f', 'lavfi', '-i', 'nullsrc=s=71x40:r=30:d=2,format=yuv444p,rotate=1+4*t:c=orange,scale=142:80', '-c:v', 'libx264', '-colorspace', 'bt709', '-pix_fmt', format, ...more, path.join(media, name)], cancelSignal: undefined });
+    await Promise.all([clip('plain & 100% ordinary.mp4', 'yuv420p'), clip('10 bit.mp4', 'yuv420p10le'), clip('turned.mp4', 'yuv420p', '-bsf:v', 'h264_metadata=display_orientation=insert:rotate=90')]);
     const ours = await start(openServer(bundle));
     const theirs = await start(RenderInternals.prepareServer({ ...quiet, webpackConfigOrServeUrl: bundle, port: null, remotionRoot: bundle, offthreadVideoThreads: 2, offthreadVideoCacheSizeInBytes: null, forceIPv4: false, sampleRate: 48000 }));
     const same = async (name: string, frame: number) => {
@@ -79,12 +79,13 @@ test('still: videos are read in place, and every frame is the one Remotion’s o
     const seen = [];
     for (const f of [0, 1, 17, 29]) seen.push(await same('plain & 100% ordinary.mp4', f));
     assert.equal(new Set(seen).size, 4); // four different pictures
+    assert.equal(await same('turned.mp4', 17), seen[2]); // the turn is a note inside the stream, and nobody turns it
     assert.equal(ours.compositor.pid, null); // and the reader never had to start
     await same('plain & 100% ordinary.mp4', 59);
     await same('10 bit.mp4', 17);
     assert.notEqual(ours.compositor.pid, null);
     assert.deepEqual(fs.readdirSync(ours.downloadMap.downloadDir), []); // nothing was copied
-    assert.equal(fs.readdirSync(theirs.downloadMap.downloadDir).length, 2);
+    assert.equal(fs.readdirSync(theirs.downloadMap.downloadDir).length, 3);
   } finally {
     await Promise.all(servers.map((s) => s.closeServer(true)));
     fs.rmSync(bundle, { recursive: true, force: true });
