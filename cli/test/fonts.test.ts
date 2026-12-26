@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { registerHooks } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { stubFonts } from '../replicas.ts';
 
 const SRC = new URL('../../src/', import.meta.url);
 
@@ -36,6 +38,13 @@ test('fonts: read from the files in the repo, and ready only once every one of t
   await fontsReady;
   assert.equal(inPage.length, 19);
   assert.deepEqual(asked.map((u) => u.replace(SRC.href, '')).sort(), ['Inter', 'JetBrainsMono', 'Newsreader', 'OpenSans', 'Outfit'].map((n) => `theme/fonts/${n}-latin.woff2`));
+});
+
+test('fonts: a replica that uses them is still listed without a browser', async () => {
+  const esbuild = createRequire(createRequire(import.meta.url).resolve('@remotion/bundler'))('esbuild') as typeof import('esbuild');
+  const { outputFiles } = await esbuild.build({ entryPoints: [fileURLToPath(new URL('theme/fonts.ts', SRC))], bundle: true, write: false, format: 'esm', loader: { '.woff2': 'empty' }, plugins: [stubFonts], logLevel: 'silent' });
+  const { fontsReady } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+  assert.equal((await fontsReady).length, 5);
 });
 
 test('fonts: nothing waits on document.fonts.ready, which can come before the fonts do', () => {
