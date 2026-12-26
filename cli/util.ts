@@ -78,8 +78,9 @@ export function writeFileAtomic(file: string, data: string | Buffer) {
 
 // ---------- hashing ----------
 
-// Hash of every file's path + mtime + size under the given roots (fast: no file contents read).
-export function treeHash(roots: string[], extra: string[] = []): string {
+// Hash of every file's path and contents under the given roots. 'stat' reads no contents and takes the time of the last
+// change instead, which also tells that a file was edited and put back.
+export function treeHash(roots: string[], by: 'contents' | 'stat' = 'contents'): string {
   const h = crypto.createHash('sha1');
   const walk = (p: string) => {
     let st: fs.Stats;
@@ -94,11 +95,11 @@ export function treeHash(roots: string[], extra: string[] = []): string {
         walk(path.join(p, e));
       }
     } else {
-      h.update(`${path.relative(REPO, p)}:${st.mtimeMs}:${st.size}\n`);
+      const data = by === 'stat' ? String(st.ctimeMs) : fs.readFileSync(p);
+      h.update(`${path.relative(REPO, p)}:${data.length}\n`).update(data);
     }
   };
   for (const r of roots) walk(r);
-  for (const e of extra) h.update(e);
   return h.digest('hex').slice(0, 16);
 }
 
