@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { continueRender, delayRender, staticFile } from 'remotion';
 import type { Rect } from '../../../types';
 import type { Theme } from '../../../theme/tokens';
+import { fontsReady } from '../../../theme/fonts';
 import { easeOut, msToFrames, pop, progress } from '../../../lib/anim';
 
 // Shared pieces for the group B elements: theme colour mixing, fit-to-box, the marker wipe, the
@@ -46,7 +47,7 @@ export const Fit: React.FC<{
       }
     };
     const run = async () => {
-      await document.fonts.ready;
+      await fontsReady;
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       const el = ref.current;
       if (!cancelled && el) setSize({ key: measureKey, w: el.offsetWidth, h: el.offsetHeight });

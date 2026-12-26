@@ -4,7 +4,7 @@ import { replicas } from './replicas';
 import { PlateSizeProvider, resolvePlateData } from './app/replica';
 import type { Rect } from './types';
 import { ThemeProvider } from './theme/ThemeContext';
-import './theme/fonts';
+import { fontsReady } from './theme/fonts';
 
 // Tool compositions used by the CLI (never part of the video):
 //   Targets  `screenplay targets`: a replica (or a screen plate) with every [data-target] outlined and
@@ -109,7 +109,7 @@ const ReplicaTargets: React.FC<TargetsProps & { app: string }> = ({ app, data, s
   useLayoutEffect(() => {
     let cancelled = false;
     (async () => {
-      await document.fonts.ready;
+      await fontsReady;
       await new Promise((r) => requestAnimationFrame(() => r(null)));
       const root = ref.current;
       const out: Box[] = [];
