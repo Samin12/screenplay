@@ -1,8 +1,8 @@
 // Remotion bundle cache + browser session shared by still / sheet / targets / render / replicas.
 //
-// One webpack bundle and one Chrome serve every checkout and work dir on this Mac. They live in
-// ~/Library/Caches/screenplay (SCREENPLAY_CACHE moves it):
-//   bundles/<key>     keyed on the contents of everything the bundle is built from; the ten used last stay
+// One Chrome serves every checkout and work dir on this Mac, and one webpack bundle every work dir of a checkout.
+// They live in ~/Library/Caches/screenplay (SCREENPLAY_CACHE moves it):
+//   bundles/<key>     keyed on the checkout and the contents of what the bundle is built from; the ten used last stay
 //   chrome-<version>  Remotion's headless Chrome, 590 MB. Left alone, Remotion keeps one per folder it is run from.
 // Each work dir has its own clone of the bundle in <work>/.screenplay/bundle, so repeated stills skip
 // bundling entirely and no work dir can change another one's copy. The shared folder only saves work: when it
@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CACHE_DIR, CliError, REPO, c, treeHash } from './util.ts';
+import { CACHE_DIR, CliError, REPO, c, sha1, treeHash } from './util.ts';
 
 export const SRC = path.join(REPO, 'src');
 export const ENTRY = path.join(SRC, 'index.ts');
@@ -27,11 +27,12 @@ export const CHROMIUM = { gl: 'angle' as const };
 
 const SHARED = path.resolve(process.env.SCREENPLAY_CACHE || path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'screenplay'));
 
-// Everything the bundle is made from: the sources, the packages as installed, the settings the bundler reads,
+// Everything the bundle is made from: the sources, the packages as npm lists them, the settings the bundler reads,
 // and this file, which decides how it is built.
 const INPUTS = [SRC, ...['package.json', 'package-lock.json', 'node_modules/.package-lock.json', 'tsconfig.json', 'cli/bundle.ts'].map((f) => path.join(REPO, f))];
 
-export const srcHash = () => treeHash(INPUTS);
+// With the checkout's own path in it: a package changed by hand is in no list, and must not reach another checkout.
+export const srcHash = () => sha1(`${REPO}\n${treeHash(INPUTS)}`).slice(0, 16);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -133,7 +134,8 @@ async function fill(outDir: string, key: string, opts: { quiet?: boolean }): Pro
   let unlock: (() => void) | undefined;
   try {
     try {
-      if (!isWhole(shared, key)) unlock = await lock(path.join(SHARED, 'lock'), 'bundling src/'); // one run builds, the others wait
+      // one run builds, the others from this checkout wait
+      if (!isWhole(shared, key)) unlock = await lock(path.join(SHARED, 'locks', sha1(REPO).slice(0, 16)), 'bundling src/');
       if (isWhole(shared, key)) {
         fs.utimes(shared, new Date(), new Date(), () => {}); // used just now; a read-only folder doesn't mind
         cloneBundle(shared, outDir);
@@ -279,7 +281,7 @@ async function installChrome(home: string, link: string) {
   const t0 = Date.now();
   process.stderr.write(c.dim(`installing Chrome in ${home}, once per Mac... `));
   const to = path.join(home, 'node_modules', '.remotion');
-  fs.rmSync(home, { recursive: true, force: true }); // what a killed run left
+  fs.rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); // what a killed run left; its `cp` may still be going
   fs.mkdirSync(to, { recursive: true });
   fs.writeFileSync(path.join(home, 'package.json'), '{}\n'); // Remotion installs beside the nearest package.json
   // One that Remotion already put in this checkout or folder saves the download. ensureBrowser checks its version.

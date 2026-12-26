@@ -32,7 +32,8 @@ export async function bundle({ entryPoint, outDir }) {
   const src = fs.readFileSync(entryPoint, 'utf8');
   if (src === 'broken') throw new Error('Module build failed');
   if (process.env.FLICKER) fs.writeFileSync(entryPoint, process.env.FLICKER);
-  fs.writeFileSync(path.join(outDir, 'bundle.js'), fs.readFileSync(entryPoint, 'utf8'));
+  const dep = path.join(path.dirname(entryPoint), '../node_modules/dep.js');
+  fs.writeFileSync(path.join(outDir, 'bundle.js'), fs.readFileSync(entryPoint, 'utf8') + (fs.existsSync(dep) ? fs.readFileSync(dep, 'utf8') : ''));
   if (process.env.FLICKER) fs.writeFileSync(entryPoint, src);
   delete process.env.FLICKER;
   await halfway();
@@ -117,19 +118,33 @@ const until = async (ok: () => boolean) => {
 };
 const js = (work: string) => read(work, '.screenplay/bundle/bundle.js');
 
-test('one build serves every checkout and work dir, and each work dir has its own copy', async () => {
+test('one build serves every work dir of a checkout, and each work dir has its own copy', async () => {
   const m = mac();
-  const [a, b, w1, w2, w3] = [checkout(), checkout(), fresh('w'), fresh('w'), fresh('w')];
-  await m.run(a, w1);
-  await m.run(b, w2);
-  await m.run(a, w1);
+  const [repo, w1, w2, w3] = [checkout(), fresh('w'), fresh('w'), fresh('w')];
+  await m.run(repo, w1);
+  await m.run(repo, w2);
+  await m.run(repo, w1);
   assert.equal(m.log(), 'bundle');
   fs.appendFileSync(path.join(w1, '.screenplay/bundle/bundle.js'), ' scribble');
-  await m.run(b, w3);
+  await m.run(repo, w3);
   assert.deepEqual([js(w2), js(w3)], ['one', 'one']);
-  await m.run(a, w1); // and the scribble is noticed
+  await m.run(repo, w1); // and the scribble is noticed
   assert.equal(js(w1), 'one');
   assert.equal(m.log(), 'bundle');
+});
+
+test('a package changed by hand stays in its own checkout, and checkouts do not wait for each other', async () => {
+  const m = mac();
+  const [patched, clean, w1, w2, w3, go] = [checkout(), checkout(), fresh('w'), fresh('w'), fresh('w'), fresh('go')];
+  put(path.join(patched, 'node_modules/dep.js'), ' patched');
+  const first = m.start(patched, w1, { GO: go });
+  await until(() => m.log() === 'bundle');
+  assert.doesNotMatch((await m.run(clean, w2)).err, /waiting/);
+  put(go, '');
+  assert.equal(await first.done, 0, first.err);
+  await m.run(clean, w3);
+  assert.deepEqual([js(w1), js(w2), js(w3)], ['one patched', 'one', 'one']);
+  assert.equal(m.log(), 'bundle bundle');
 });
 
 test('the key goes by contents: a swap with the same size and date is seen, a touch is not', async () => {
@@ -236,7 +251,8 @@ test('the ten bundles used last stay, and nothing else in the folder is touched'
     fs.utimesSync(path.join(m.cache, 'bundles', d), i + 1, i + 1);
   });
   put(path.join(m.cache, 'bundles/not ours/file'), '');
-  await m.run(checkout(), fresh('w'));
+  const repo = checkout();
+  await m.run(repo, fresh('w'));
   const left = fs.readdirSync(path.join(m.cache, 'bundles')).sort();
   assert.equal(left.length, 11);
   assert.deepEqual(old.filter((d) => left.includes(d)), old.slice(3));
@@ -244,7 +260,7 @@ test('the ten bundles used last stay, and nothing else in the folder is touched'
   // using a bundle counts, not only building it
   const [one] = left.filter((d) => !old.includes(d) && d !== 'not ours');
   fs.utimesSync(path.join(m.cache, 'bundles', one), 1, 1);
-  await m.run(checkout(), fresh('w'));
+  await m.run(repo, fresh('w'));
   await m.run(checkout('two'), fresh('w'));
   assert.ok(fs.existsSync(path.join(m.cache, 'bundles', one)));
   assert.equal(m.log(), 'bundle bundle');
