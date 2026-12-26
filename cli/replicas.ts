@@ -33,6 +33,18 @@ export type Manifest = { replicas: ReplicaInfo[]; via: string; error?: string };
 
 const MANIFEST = path.join(CACHE_DIR, 'replicas.json');
 
+/** The font packages under plain Node: nothing to load. A name missing here fails the build, and the slow route takes over. */
+export const stubFonts: import('esbuild').Plugin = {
+  name: 'stub-fonts',
+  setup(b) {
+    b.onResolve({ filter: /^@remotion\/(google-fonts|fonts)(\/.*)?$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
+      contents: 'export const loadFont = () => ({ fontFamily: "sans-serif", fonts: {}, unicodeRanges: {}, waitUntilDone: async () => {} }); export const loadFontFromInfo = loadFont; export const getInfo = () => ({}); export default {};',
+      loader: 'js',
+    }));
+  },
+};
+
 async function viaEsbuild(hash: string): Promise<ReplicaInfo[]> {
   let esbuild: typeof import('esbuild');
   try {
@@ -53,18 +65,7 @@ async function viaEsbuild(hash: string): Promise<ReplicaInfo[]> {
     outfile: out,
     logLevel: 'silent',
     loader: { '.png': 'empty', '.jpg': 'empty', '.jpeg': 'empty', '.svg': 'empty', '.webp': 'empty', '.css': 'empty', '.woff2': 'empty', '.ttf': 'empty' },
-    plugins: [
-      {
-        name: 'stub-fonts',
-        setup(b) {
-          b.onResolve({ filter: /^@remotion\/(google-fonts|fonts)(\/.*)?$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
-          b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
-            contents: 'export const loadFont = () => ({ fontFamily: "sans-serif", fonts: {}, unicodeRanges: {}, waitUntilDone: async () => {} }); export default {};',
-            loader: 'js',
-          }));
-        },
-      },
-    ],
+    plugins: [stubFonts],
   });
   const mod = (await import(`${pathToFileURL(out).href}?v=${hash}`)) as { replicas?: Record<string, ReplicaInfo> };
   if (!mod.replicas) throw new Error('src/replicas/index.ts does not export `replicas`');
